@@ -1,28 +1,17 @@
 # ManagerWorkers
 
-**TODO: Add description**
+## Execução
+```bash
+  # abrir compilador elixir
+  iex -S mix
 
-## Installation
-
-If [available in Hex](https://hex.pm/docs/publish), the package can be installed
-by adding `manager_workers` to your list of dependencies in `mix.exs`:
-
-```elixir
-def deps do
-  [
-    {:manager_workers, "~> 0.1.0"}
-  ]
-end
+  #executar a main, o 1o parametro é o problema e 2 segundo parametro é o numero de workers
+  ManagerWorkers.run(ManagerWorkers.SparseMatrix, 20)
 ```
-
-Documentation can be generated with [ExDoc](https://github.com/elixir-lang/ex_doc)
-and published on [HexDocs](https://hexdocs.pm). Once published, the docs can
-be found at <https://hexdocs.pm/manager_workers>.
 
 ## Matrizes
 
 Os arquivos "matrix_*.txt" estão no formato: linha, coluna, valor.
-
 
 Matriz A
 [
@@ -36,4 +25,11 @@ Matriz B
   1 0 0
   5 0 0
   0 0 6
+]
+
+Matriz C resultante
+[
+  0 0 12
+  5 0 0
+  3 0 24
 ]

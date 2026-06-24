@@ -12,7 +12,6 @@ defmodule ManagerWorkers.Manager do
   def init(tasks), do: {:ok, %{tasks: tasks, results: [], active: 0}}
 
   #Casamento de padrões com múltiplas cláusulas para o produto interno eficiente de vetores esparsos
-
   @impl true
   def handle_call(:get_task, _from, state) do
     case state.tasks do
