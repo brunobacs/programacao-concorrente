@@ -1,28 +1,27 @@
 defmodule ManagerWorkers.Worker do
-  def start_link(id) do
-    Task.start_link(fn -> work(id) end)
+  def start_link(id, problem_module) do
+    # worker nao guarda estado interno
+    # cria uma thread e assim q estiver ok, executa work
+    Task.start_link(fn -> work(id, problem_module) end)
   end
 
-  defp work(id) do
-    # 1. Pede uma tarefa ao Manager
+  defp work(id, module) do
     case ManagerWorkers.Manager.get_task() do
       {:task, task} ->
-        IO.puts("Worker #{id} processando a tarefa: #{task}")
+        case module.process(task) do
+          {:result, res}      -> ManagerWorkers.Manager.put_result(res)
+          {:new_tasks, tasks} -> ManagerWorkers.Manager.add_tasks(tasks) # torna possivel injetar novas tarefas
+          :ok                 -> ManagerWorkers.Manager.task_done()
+        end
+        work(id, module) # recursao pela cauda para pegar nova tarefa
 
-        # 2. Lógica de processamento (Aqui o worker realiza o trabalho pesado)
-        # Simulando um tempo de cálculo:
-        :timer.sleep(Enum.random(500..1500))
-        resultado = task * 2
+      #wait e halt sao sinais enviados pelo gerente via genserver
+      :wait ->
+        :timer.sleep(50)
+        work(id, module) # idem
 
-        # 3. Deposita o resultado de volta no Manager
-        ManagerWorkers.Manager.put_result({task, resultado})
-
-        # 4. Busca a próxima tarefa iterativamente
-        work(id)
-
-      :empty ->
-        # Fim das tarefas
-        IO.puts("Worker #{id} encerrando. Bolsa de tarefas vazia.")
+      :halt ->
+        IO.puts("Worker #{id} encerrando. Sem mais tarefas.")
         :ok
     end
   end

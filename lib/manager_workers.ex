@@ -1,36 +1,41 @@
 defmodule ManagerWorkers do
-  def run do
-    # Define a bolsa de tarefas inicial (ex: calcular o dobro dos números de 1 a 10)
-    tarefas = Enum.to_list(1..10)
-    IO.puts("Iniciando o Manager com as tarefas: #{inspect(tarefas)}")
+  def run(problem_module, num_workers \\ 3) do
 
-    # Inicia o processo do Manager
-    {:ok, _manager_pid} = ManagerWorkers.Manager.start_link(tarefas)
+    tasks = problem_module.initial_tasks()
+    IO.puts("Iniciando o Manager com #{length(tasks)} tarefas na bolsa...")
 
-    # Define o número de Workers (ex: 3)
-    num_workers = 3
+    {:ok, _pid} = ManagerWorkers.Manager.start_link(tasks)
+
+
     IO.puts("Iniciando #{num_workers} Workers em paralelo...\n")
-
-    # Inicia os Workers dinamicamente e guarda os seus PIDs
-    workers =
-      Enum.map(1..num_workers, fn id ->
-        {:ok, pid} = ManagerWorkers.Worker.start_link(id)
-        pid
-      end)
-
-    # Aguarda até que todos os workers terminem sua execução
-    # (Em uma aplicação real de OTP, usaríamos um Task.await_many ou Supervisor)
-    Enum.each(workers, fn pid ->
-      ref = Process.monitor(pid)
-      receive do
-        {:DOWN, ^ref, :process, ^pid, _reason} -> :ok
-      end
+    workers = Enum.map(1..num_workers, fn id ->
+      {:ok, pid} = ManagerWorkers.Worker.start_link(id, problem_module)
+      pid
     end)
 
-    # Exibe os resultados consolidados pelo Manager
-    resultados = ManagerWorkers.Manager.get_all_results()
+    Enum.each(workers, fn pid ->
+      ref = Process.monitor(pid)
+      receive do: ({:DOWN, ^ref, :process, ^pid, _} -> :ok)
+    end)
 
+    resultados = ManagerWorkers.Manager.get_all_results()
     IO.puts("\n=== PROCESSAMENTO CONCLUÍDO ===")
-    IO.puts("Resultados Finais: #{inspect(resultados)}")
+    IO.puts("Total de linhas calculadas: #{length(resultados)}\n")
+
+    IO.puts("--- Matriz C (Resultado Esparso) ---")
+    resultados
+    |> Enum.sort_by(fn {row_index, _cols} -> row_index end)
+    |> Enum.each(fn {row_index, columns} ->
+      colunas_formatadas =
+        columns
+        |> Enum.map(fn {c, v} -> "Col #{c}: #{v}" end)
+        |> Enum.join(" | ")
+
+      IO.puts("Linha #{row_index} -> [ #{colunas_formatadas} ]")
+    end)
+    IO.puts("------------------------------------\n")
+
+    GenServer.stop(ManagerWorkers.Manager)
+
   end
 end
